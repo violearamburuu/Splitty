@@ -27,7 +27,7 @@ public class GroupService {
 
     @Transactional
     public Group createGroup(String name, String description, User owner){
-        if (name.isBlank()) throw new RuntimeException("Group name can't be empty.");
+        if (name == null || name.isBlank()) throw new RuntimeException("Group name can't be empty.");
 
         Group group = new Group(name, description);
         GroupMembership membership = new GroupMembership(owner, group, GroupRole.OWNER);
@@ -86,7 +86,7 @@ public class GroupService {
     }
 
     public Group updateGroup(long groupId, String name, String description){
-        if (name.isBlank()) throw new RuntimeException("Group name can't be empty.");
+        if (name != null && name.isBlank()) throw new RuntimeException("Group name can't be empty.");
         Group group = findGroupById(groupId);
         if (name != null) group.setName(name);
         if (description != null) group.setDescription(description);
