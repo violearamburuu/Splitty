@@ -9,12 +9,14 @@ import com.violearamburuu.splitty.DTO.SettlementResponse;
 import com.violearamburuu.splitty.services.GroupService;
 import com.violearamburuu.splitty.services.SettlementService;
 import com.violearamburuu.splitty.services.UserService;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
-import java.util.ArrayList;
 import java.util.List;
 
+@PreAuthorize("@groupSecurity.isMember(#groupId, authentication.name)")
 @RestController
 @RequestMapping("/groups/{groupId}/settlements")
 public class SettlementController {
@@ -29,35 +31,27 @@ public class SettlementController {
     }
 
     @PostMapping
-    public SettlementResponse recordSettlement(@PathVariable long groupId, @RequestBody RecordSettlementRequest request, Principal principal) {
+    @ResponseStatus(HttpStatus.CREATED)
+    public SettlementResponse createSettlement(@PathVariable long groupId, @RequestBody RecordSettlementRequest request, Principal principal) {
         User fromUser = userService.findUserByEmail(principal.getName());
         User toUser = userService.findUserById(request.toUserId());
         Group group = groupService.findGroupById(groupId);
 
         Settlement settlement = settlementService.recordSettlement(fromUser, toUser, group, request.amount(), request.date());
 
-        return new SettlementResponse(fromUser.getId(), toUser.getId(), group.getId(), settlement.getAmount(), settlement.getDate());
+        return new SettlementResponse(settlement.getId(), fromUser.getId(), fromUser.getName(), toUser.getId(), toUser.getName(), group.getId(), settlement.getAmount(), settlement.getDate());
     }
 
     @GetMapping
-    public List<SettlementResponse> getSettlementsByGroup(@PathVariable long groupId) {
+    public List<SettlementResponse> getAll(@PathVariable long groupId){
         Group group = groupService.findGroupById(groupId);
-        List<Settlement> settlements = settlementService.listSettlementsByGroup(group);
-        List<SettlementResponse> settlementResponses = new ArrayList<SettlementResponse>();
-        for (Settlement settlement : settlements) {
-            settlementResponses.add(new SettlementResponse(settlement.getFromUser().getId(), settlement.getToUser().getId(), settlement.getGroup().getId(), settlement.getAmount(), settlement.getDate()));
-        }
-        return settlementResponses;
+        return settlementService.listSettlementsByGroup(group).stream().map(s -> new SettlementResponse(s.getId(), s.getFromUser().getId(), s.getFromUser().getName(), s.getToUser().getId(), s.getToUser().getName(), s.getGroup().getId(), s.getAmount(), s.getDate())).toList();
     }
 
-    @GetMapping("/groups/{userId}/settlements")
-    public List<SettlementResponse> getSettlementsByUser(@PathVariable long userId) {
-        User user = userService.findUserById(userId);
-        List<Settlement> settlements = settlementService.listSettlementsByUser(user);
-        List<SettlementResponse> settlementResponses = new ArrayList<SettlementResponse>();
-        for (Settlement settlement : settlements) {
-            settlementResponses.add(new SettlementResponse(settlement.getFromUser().getId(), settlement.getToUser().getId(), settlement.getGroup().getId(), settlement.getAmount(), settlement.getDate()));
-        }
-        return settlementResponses;
+    @DeleteMapping("/{settlementId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable long groupId, @PathVariable long settlementId, Principal principal){
+        User user = userService.findUserByEmail(principal.getName());
+        settlementService.delete(groupId, settlementId, user);
     }
 }

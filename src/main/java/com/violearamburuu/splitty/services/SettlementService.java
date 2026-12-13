@@ -1,6 +1,7 @@
 package com.violearamburuu.splitty.services;
 
 import com.violearamburuu.splitty.model.*;
+import com.violearamburuu.splitty.repository.GroupMembershipRepository;
 import com.violearamburuu.splitty.repository.GroupRepository;
 import com.violearamburuu.splitty.repository.SettlementRepository;
 import org.springframework.stereotype.Service;
@@ -14,11 +15,13 @@ public class SettlementService {
     private final SettlementRepository settlementRepository;
     private final GroupRepository groupRepository;
     private final GroupService groupService;
+    private final GroupMembershipRepository groupMembershipRepository;
 
-    public SettlementService(SettlementRepository settlementRepository, GroupRepository groupRepository, GroupService groupService) {
+    public SettlementService(SettlementRepository settlementRepository, GroupRepository groupRepository, GroupService groupService, GroupMembershipRepository groupMembershipRepository) {
         this.settlementRepository = settlementRepository;
         this.groupRepository = groupRepository;
         this.groupService = groupService;
+        this.groupMembershipRepository = groupMembershipRepository;
     }
 
     public Settlement recordSettlement(User fromUser, User toUser, Group group, BigDecimal amount, LocalDate date){
@@ -42,5 +45,14 @@ public class SettlementService {
     public List<Settlement> listSettlementsByGroup(Group group){
         List<Settlement> settlements = settlementRepository.findAllByGroup(group);
         return settlements;
+    }
+
+    public void delete(long groupId, long settlementId, User user){
+        Settlement settlement = settlementRepository.findByIdAndGroupId(settlementId, groupId).orElseThrow(() -> new RuntimeException("This settlement does not exist."));
+        boolean isPayer = settlement.getFromUser().getId() == user.getId();
+        boolean isOwner = groupMembershipRepository.existsByUserEmailAndGroupIdAndRole(user.getEmail(), groupId, GroupRole.OWNER);
+        if (!isPayer && !isOwner) throw new RuntimeException("Only the payer or the group owner can delete this settlement.");
+
+        settlementRepository.delete(settlement);
     }
 }

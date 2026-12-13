@@ -155,9 +155,7 @@ Authorization: Bearer {{betoToken}}
 Content-Type: application/json
 
 {
-  "fromUserId": {{betoId}},
   "toUserId": {{anaId}},
-  "groupId": {{groupId}},
   "amount": 30,
   "date": "2026-07-29"
 }

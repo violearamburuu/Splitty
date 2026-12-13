@@ -32,7 +32,7 @@ public class UserController {
     @GetMapping("/me/settlements")
     public List<SettlementResponse> getSettlements(Principal principal){
         User user = userService.findUserByEmail(principal.getName());
-        return settlementService.listSettlementsByUser(user).stream().map(s -> new SettlementResponse(s.getFromUser().getId(), s.getToUser().getId(), s.getGroup().getId(), s.getAmount(), s.getDate())).toList();
+        return settlementService.listSettlementsByUser(user).stream().map(s -> new SettlementResponse(s.getId(), s.getFromUser().getId(), s.getFromUser().getName(), s.getToUser().getId(), s.getToUser().getName(), s.getGroup().getId(), s.getAmount(), s.getDate())).toList();
     }
 
 }
