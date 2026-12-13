@@ -1,29 +1,38 @@
 package com.violearamburuu.splitty.controller;
 
+import com.violearamburuu.splitty.DTO.SettlementResponse;
+import com.violearamburuu.splitty.model.Settlement;
 import com.violearamburuu.splitty.model.User;
 import com.violearamburuu.splitty.DTO.CreateUserRequest;
 import com.violearamburuu.splitty.DTO.UserResponse;
+import com.violearamburuu.splitty.services.SettlementService;
 import com.violearamburuu.splitty.services.UserService;
 import org.springframework.web.bind.annotation.*;
+
+import java.security.Principal;
+import java.util.List;
 
 @RestController
 @RequestMapping("/users")
 public class UserController {
     private final UserService userService;
+    private final SettlementService settlementService;
 
-    public UserController(UserService userService) {
-        this.userService = userService;
+    public UserController(UserService _userService, SettlementService _settlementService) {
+        this.userService = _userService;
+        this.settlementService = _settlementService;
     }
 
-    @PostMapping
-    public UserResponse createUser(@RequestBody CreateUserRequest request){
-        User user = userService.createUser(request.name(), request.email(), request.password());
+    @GetMapping("/me")
+    public UserResponse getUser(Principal principal){
+        User user = userService.findUserByEmail(principal.getName());
         return new UserResponse(user.getId(), user.getName(), user.getEmail());
     }
 
-    @GetMapping("/{id}")
-    public UserResponse getUser(@PathVariable long id) {
-        User user = userService.findUserById(id);
-        return new UserResponse(user.getId(), user.getName(), user.getEmail());
+    @GetMapping("/me/settlements")
+    public List<SettlementResponse> getSettlements(Principal principal){
+        User user = userService.findUserByEmail(principal.getName());
+        return settlementService.listSettlementsByUser(user).stream().map(s -> new SettlementResponse(s.getFromUser().getId(), s.getToUser().getId(), s.getGroup().getId(), s.getAmount(), s.getDate())).toList();
     }
+
 }

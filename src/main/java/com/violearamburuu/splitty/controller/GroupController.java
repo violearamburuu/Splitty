@@ -9,6 +9,7 @@ import com.violearamburuu.splitty.DTO.AddMemberRequest;
 import com.violearamburuu.splitty.DTO.CreateGroupRequest;
 import com.violearamburuu.splitty.services.GroupService;
 import com.violearamburuu.splitty.services.UserService;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
