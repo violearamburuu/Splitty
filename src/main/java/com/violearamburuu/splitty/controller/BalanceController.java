@@ -7,6 +7,7 @@ import com.violearamburuu.splitty.services.BalanceService;
 import com.violearamburuu.splitty.DTO.BalanceResponse;
 import com.violearamburuu.splitty.DTO.TransferResponse;
 import com.violearamburuu.splitty.services.GroupService;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -14,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+@PreAuthorize("@groupSecurity.isMember(#groupId, authentication.name)")
 @RestController
 @RequestMapping("/groups/{groupId}")
 public class BalanceController {
@@ -36,13 +38,13 @@ public class BalanceController {
         return balanceResponses;
     }
 
-    @GetMapping("/settle")
+    @GetMapping("/suggested-transfers")
     public List<TransferResponse> settle(@PathVariable long groupId){
         Group group = groupService.findGroupById(groupId);
         List<Transfer> transfers = balanceService.simplifyDebts(group);
         List<TransferResponse> transferResponses = new ArrayList<TransferResponse>();
         for(Transfer transfer : transfers){
-            transferResponses.add(new TransferResponse(transfer.getFromUser().getId(), transfer.getToUser().getId(), transfer.getAmount()));
+            transferResponses.add(new TransferResponse(transfer.getFromUser().getId(), transfer.getFromUser().getName() ,transfer.getToUser().getId(), transfer.getToUser().getName(),transfer.getAmount()));
         }
         return transferResponses;
     }

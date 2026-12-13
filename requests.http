@@ -142,7 +142,7 @@ GET {{baseUrl}}/groups/{{groupId}}/balances
 Authorization: Bearer {{anaToken}}
 
 ### Get the settle suggestion
-GET {{baseUrl}}/groups/{{groupId}}/settle
+GET {{baseUrl}}/groups/{{groupId}}/suggested-transfers
 Authorization: Bearer {{anaToken}}
 
 ### Delete the group with unsettled balances (expect an error)
