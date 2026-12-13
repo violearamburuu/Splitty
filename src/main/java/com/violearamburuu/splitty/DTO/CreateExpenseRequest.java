@@ -8,7 +8,7 @@ import java.time.LocalDate;
 import java.util.Map;
 
 public record CreateExpenseRequest(
-        long paidById, BigDecimal amount,
+        BigDecimal amount,
         LocalDate date, String description,
         Map<Long, BigDecimal> shares
 ) {}

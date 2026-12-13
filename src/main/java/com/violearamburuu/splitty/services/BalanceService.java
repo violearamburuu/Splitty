@@ -3,6 +3,8 @@ package com.violearamburuu.splitty.services;
 import com.violearamburuu.splitty.model.*;
 import com.violearamburuu.splitty.repository.ExpenseRepository;
 import com.violearamburuu.splitty.repository.ExpenseShareRepository;
+import com.violearamburuu.splitty.repository.GroupMembershipRepository;
+import com.violearamburuu.splitty.repository.SettlementRepository;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -13,30 +15,40 @@ public class BalanceService {
 
     private final ExpenseRepository expenseRepository;
     private final ExpenseShareRepository expenseShareRepository;
-    private final GroupService groupService;
+    private final SettlementRepository settlementRepository;
+    private final GroupMembershipRepository groupMembershipRepository;
 
-    public BalanceService(ExpenseRepository expenseRepository, ExpenseShareRepository expenseShareRepository, GroupService groupService){
+    public BalanceService(ExpenseRepository expenseRepository, ExpenseShareRepository expenseShareRepository, SettlementRepository settlementRepository, GroupMembershipRepository groupMembershipRepository){
         this.expenseRepository = expenseRepository;
         this.expenseShareRepository = expenseShareRepository;
-        this.groupService = groupService;
+        this.settlementRepository = settlementRepository;
+        this.groupMembershipRepository = groupMembershipRepository;
     }
 
     public Map<User, BigDecimal> calculateBalances(Group group){
-        List<Expense> expenses = expenseRepository.findAllByGroup(group);
-        List<User> members = groupService.getAllGroupMembers(group);
         Map<User, BigDecimal> balances = new HashMap<User, BigDecimal>();
-        for (User user : members){
-            balances.put(user, BigDecimal.ZERO);
+        for (GroupMembership membership : groupMembershipRepository.findByGroup(group)){
+            balances.put(membership.getUser(), BigDecimal.ZERO);
         }
 
-        for(Expense expense : expenses){
-            balances.put(expense.getPaidBy(), balances.get(expense.getPaidBy()).add(expense.getAmount()));
+        // merge instead of put: former members can still appear in old expenses and settlements
+        for(Expense expense : expenseRepository.findAllByGroup(group)){
+            balances.merge(expense.getPaidBy(), expense.getAmount(), BigDecimal::add);
             for(ExpenseShare share : expenseShareRepository.findAllByExpense(expense)){
-                balances.put(share.getDebtor(), balances.get(share.getDebtor()).subtract(share.getOwedAmount()));
+                balances.merge(share.getDebtor(), share.getOwedAmount().negate(), BigDecimal::add);
             }
         }
 
+        for(Settlement settlement : settlementRepository.findAllByGroup(group)){
+            balances.merge(settlement.getFromUser(), settlement.getAmount(), BigDecimal::add);
+            balances.merge(settlement.getToUser(), settlement.getAmount().negate(), BigDecimal::add);
+        }
+
         return balances;
+    }
+
+    public boolean isSettled(Group group){
+        return calculateBalances(group).values().stream().allMatch(balance -> balance.signum() == 0);
     }
 
     public List<Transfer> simplifyDebts(Group group){

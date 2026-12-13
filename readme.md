@@ -14,12 +14,13 @@ The API has no web frontend; interact with it using an API client (Postman, Inte
 
 ## Features
 
-- **Groups** — create groups and manage their members, with owner/member roles.
-- **Expenses with custom splits** — record an expense paid by one member and split it among the group in any amounts (not just evenly).
+- **Groups** — create, update and delete groups, manage their members, and transfer ownership. Members can only leave, and groups can only be deleted, once balances are settled.
+- **Expenses with custom splits** — record an expense paid by one member and split it among the group in any amounts (not just evenly). Shares must add up to the total, and every debtor must belong to the group.
 - **Balance calculation** — compute each member's net position (who is owed, who owes).
 - **Debt simplification** — given the balances, compute the *minimal* set of transfers needed to settle everyone up, avoiding redundant back-and-forth payments.
 - **Settlements** — record real payments between members to square up debts.
 - **JWT authentication** — stateless auth; passwords hashed with BCrypt, protected endpoints require a bearer token.
+- **Per-group authorization** — only members can see a group's data, and only its owner can manage it.
 
 ## Tech stack
 
@@ -45,7 +46,9 @@ The API has no web frontend; interact with it using an API client (Postman, Inte
 
 - **DTOs to separate the API from the entities.** Controllers never expose JPA entities directly. Request/response DTOs define exactly what crosses the HTTP boundary — this keeps sensitive fields (e.g. password hashes) out of responses, prevents clients from setting fields they shouldn't, and decouples the public API from the database schema.
 
-- **Per-group balance design.** Balances are calculated within the context of a group (`GET /groups/{id}/balances`), and the settle-up suggestion (`GET /groups/{id}/settle`) is scoped the same way. This keeps the debt model intuitive: you settle up *within* the group whose expenses created the debt.
+- **Authorization per group, not per user.** Roles live on the membership, so the same user can own one group and be a regular member of another. A global Spring Security role can't express that, so controllers use `@PreAuthorize` with a small `GroupSecurity` bean that checks the caller's membership in the group from the URL. The caller's identity always comes from the JWT, never from the request body.
+
+- **Per-group balance design.** Balances are calculated within the context of a group (`GET /groups/{id}/balances`), and the settle-up suggestion (`GET /groups/{id}/suggested-transfers`) is scoped the same way. This keeps the debt model intuitive: you settle up *within* the group whose expenses created the debt.
 
 - **Debt simplification as a computed result, not stored data.** The suggested "who pays whom" transfers are derived from the current balances on each request, never persisted — they'd go stale the moment an expense changed. Only real events (`Settlement`s) are stored. This same "don't store what you can derive" principle keeps the schema clean.
 
@@ -55,15 +58,20 @@ The API has no web frontend; interact with it using an API client (Postman, Inte
 
 Runs the app and a PostgreSQL database together in containers. Requires [Docker](https://www.docker.com/products/docker-desktop).
 
-```bash
-# Set the required secrets (JWT_SECRET must be at least 32 characters)
-export DB_PASSWORD=yourpassword
-export JWT_SECRET=your-long-secret-key-at-least-32-characters
+Create a `.env` file in the project root with the required secrets (it's ignored by Git):
 
-docker compose up
+```
+DB_PASSWORD=yourpassword
+JWT_SECRET=your-long-secret-key-at-least-32-characters
 ```
 
-The API will be available at `http://localhost:8080`.
+Then:
+
+```bash
+docker compose up --build
+```
+
+The API will be available at `http://localhost:8081`. Keep `--build` after code changes, otherwise Docker runs the previously built image.
 
 ### Option B — run against a local PostgreSQL
 
@@ -83,6 +91,8 @@ Then:
 mvn spring-boot:run
 ```
 
+The API will be available at `http://localhost:8080`.
+
 The app reads its datasource URL from `SPRING_DATASOURCE_URL` and falls back to `jdbc:postgresql://localhost:5432/splitty` if it isn't set.
 
 ## Testing
@@ -93,19 +103,62 @@ Unit tests cover the service layer, including the balance calculation and debt-s
 mvn test
 ```
 
-Tests run automatically on every push and pull request via GitHub Actions.
+Tests run automatically via GitHub Actions on pushes and pull requests to `main`.
+
+To try the API by hand, open [`requests.http`](requests.http) in IntelliJ and run the requests in order. It covers the full flow, and saves the tokens and IDs that later requests need. Set `@baseUrl` at the top to match the port you're using.
+
+## Endpoints
+
+All endpoints except register and login require an `Authorization: Bearer <token>` header.
+
+### Auth and users
+
+| Endpoint | Description |
+|----------|-------------|
+| `POST /auth/register` | Create a user and receive a JWT |
+| `POST /auth/login` | Log in and receive a JWT |
+| `GET /users/me` | Get your profile |
+| `GET /users/me/settlements` | List the settlements you paid or received |
+
+### Groups
+
+| Endpoint | Who | Description |
+|----------|-----|-------------|
+| `GET /groups` | Any user | List your groups |
+| `POST /groups` | Any user | Create a group (you become its owner) |
+| `GET /groups/{groupId}` | Member | Get a group |
+| `PATCH /groups/{groupId}` | Owner | Update the name or description |
+| `DELETE /groups/{groupId}` | Owner | Delete a group and its history, if all balances are settled |
+| `GET /groups/{groupId}/members` | Member | List the members |
+| `POST /groups/{groupId}/members` | Owner | Add a user by email |
+| `DELETE /groups/{groupId}/members/{userId}` | Owner, or the member leaving | Remove a member, if their balance is settled |
+| `PUT /groups/{groupId}/owner` | Owner | Transfer ownership to another member |
+
+An owner can't leave a group without transferring ownership first.
+
+### Expenses, balances and settlements
+
+| Endpoint | Who | Description |
+|----------|-----|-------------|
+| `GET /groups/{groupId}/expenses` | Member | List the expenses |
+| `GET /groups/{groupId}/expenses/{expenseId}` | Member | Get an expense and its shares |
+| `POST /groups/{groupId}/expenses` | Member | Record an expense you paid and how it's split |
+| `DELETE /groups/{groupId}/expenses/{expenseId}` | Payer or owner | Delete an expense |
+| `GET /groups/{groupId}/balances` | Member | Get each member's net balance |
+| `GET /groups/{groupId}/suggested-transfers` | Member | Get the suggested payments to settle up |
+| `GET /groups/{groupId}/settlements` | Member | List the recorded payments |
+| `POST /groups/{groupId}/settlements` | Member | Record a payment you made to another member |
+| `DELETE /groups/{groupId}/settlements/{settlementId}` | Payer or owner | Delete a recorded payment |
 
 ## Example flow
 
 1. `POST /auth/register` — create a user, receive a JWT.
-2. `POST /auth/login` — log in, receive a JWT.
-3. `POST /groups` — create a group (you become its owner).
-4. `POST /groups/{id}/members` — add another user.
-5. `POST /groups/{groupId}/expenses` — record an expense and its split.
-6. `GET /groups/{groupId}/balances` — see each member's net balance.
-7. `GET /groups/{groupId}/settle` — get the minimal list of payments to settle up.
-
-All requests except register/login require an `Authorization: Bearer <token>` header.
+2. `POST /groups` — create a group (you become its owner).
+3. `POST /groups/{groupId}/members` — add another user by email.
+4. `POST /groups/{groupId}/expenses` — record an expense and its split.
+5. `GET /groups/{groupId}/balances` — see each member's net balance.
+6. `GET /groups/{groupId}/suggested-transfers` — get the suggested payments to settle up.
+7. `POST /groups/{groupId}/settlements` — record a payment; the balances update accordingly.
 
 # Debt Simplification
 
@@ -129,7 +182,11 @@ For every expense:
 - The **payer** is credited the full amount they paid.
 - Each participant is debited their **share** of that expense.
 
-A person's net balance is therefore `(total they paid) − (total they owe)`:
+For every recorded settlement:
+- The person who **paid** is credited the amount.
+- The person who **received** it is debited the amount.
+
+A person's net balance is therefore `(expenses they paid + settlements they paid) − (their shares + settlements they received)`:
 - **Positive** → they are owed money (a *creditor*).
 - **Negative** → they owe money (a *debtor*).
 - **Zero** → already settled.

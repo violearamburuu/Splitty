@@ -1,8 +1,8 @@
 package com.violearamburuu.splitty.services;
 
 import com.violearamburuu.splitty.model.*;
-import com.violearamburuu.splitty.repository.GroupMembershipRepository;
-import com.violearamburuu.splitty.repository.GroupRepository;
+import com.violearamburuu.splitty.repository.*;
+import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -11,14 +11,25 @@ import java.util.*;
 public class GroupService {
     private final GroupRepository groupRepository;
     private final GroupMembershipRepository groupMembershipRepository;
+    private final BalanceService balanceService;
+    private final ExpenseRepository expenseRepository;
+    private final ExpenseShareRepository expenseShareRepository;
+    private final SettlementRepository settlementRepository;
 
-    public GroupService (GroupRepository groupRepository, GroupMembershipRepository groupMembershipRepository){
+    public GroupService (GroupRepository groupRepository, GroupMembershipRepository groupMembershipRepository, BalanceService balanceService, ExpenseRepository expenseRepository, ExpenseShareRepository expenseShareRepository, SettlementRepository settlementRepository){
         this.groupRepository = groupRepository;
         this.groupMembershipRepository = groupMembershipRepository;
+        this.balanceService = balanceService;
+        this.expenseRepository = expenseRepository;
+        this.expenseShareRepository = expenseShareRepository;
+        this.settlementRepository = settlementRepository;
     }
 
-    public Group createGroup(String name, User owner){
-        Group group = new Group(name);
+    @Transactional
+    public Group createGroup(String name, String description, User owner){
+        if (name == null || name.isBlank()) throw new RuntimeException("Group name can't be empty.");
+
+        Group group = new Group(name, description);
         GroupMembership membership = new GroupMembership(owner, group, GroupRole.OWNER);
 
         groupRepository.save(group);
@@ -31,9 +42,6 @@ public class GroupService {
         return groupRepository.findById(id).orElseThrow(() -> new RuntimeException("This group does not exist."));
     }
 
-    public Group findGroupByName(String name){
-        return groupRepository.findByName(name).orElseThrow(() -> new RuntimeException("This group doesn't exist"));
-    }
 
     public List<User> getAllGroupMembers(Group group){
         List<GroupMembership> memberships = groupMembershipRepository.findByGroup(group);
@@ -49,20 +57,61 @@ public class GroupService {
         if (membership.getRole() != GroupRole.OWNER) throw new RuntimeException("This user isn't the group's owner");
         if (groupMembershipRepository.findByUserAndGroup(addedMember, group).isPresent()) throw new RuntimeException("This user already belongs to this group.");
 
-        GroupMembership newMembership = new GroupMembership(addedMember, group, GroupRole.MEMEBR);
+        GroupMembership newMembership = new GroupMembership(addedMember, group, GroupRole.MEMBER);
         groupMembershipRepository.save(newMembership);
         return newMembership;
     }
 
     public void removeMemberFromGroup(User currentUser, User member, Group group){
         GroupMembership currentUserMembership = groupMembershipRepository.findByUserAndGroup(currentUser, group).orElseThrow(() -> new RuntimeException("This user doesn't belong to given group"));
-        if (currentUserMembership.getRole() != GroupRole.OWNER) throw new RuntimeException("This user isn't the group's owner");
         GroupMembership userMembership = groupMembershipRepository.findByUserAndGroup(member, group).orElseThrow(() -> new RuntimeException("This user does not belong to this group."));
+        boolean isSelf = currentUser.getId() == member.getId();
+        if (!isSelf && currentUserMembership.getRole() != GroupRole.OWNER) throw new RuntimeException("Only the owner can remove other members.");
+        if (userMembership.getRole() == GroupRole.OWNER) throw new RuntimeException("The owner must transfer ownership before leaving.");
+        if (balanceService.calculateBalances(group).get(member).signum() != 0) throw new RuntimeException("This member has an unsettled balance.");
         groupMembershipRepository.delete(userMembership);
     }
 
     public GroupRole getUserRole(User user, Group group){
         GroupMembership membership = groupMembershipRepository.findByUserAndGroup(user, group).orElseThrow(() -> new RuntimeException("This user does not belong to this group."));
         return membership.getRole();
+    }
+
+    public List<GroupMembership> findByUser(User user){
+        return groupMembershipRepository.findByUser(user);
+    }
+
+    public List<GroupMembership> findByGroup(Group group) {
+        return groupMembershipRepository.findByGroup(group);
+    }
+
+    public Group updateGroup(long groupId, String name, String description){
+        if (name != null && name.isBlank()) throw new RuntimeException("Group name can't be empty.");
+        Group group = findGroupById(groupId);
+        if (name != null) group.setName(name);
+        if (description != null) group.setDescription(description);
+        return groupRepository.save(group);
+    }
+
+    @Transactional
+    public void deleteGroup(Group group, User user){
+        GroupMembership membership = groupMembershipRepository.findByUserAndGroup(user, group).orElseThrow(() -> new RuntimeException("This user does not belong to this group."));
+        if (membership.getRole() != GroupRole.OWNER) throw new RuntimeException("Group can only be deleted by their owner.");
+        if (!balanceService.isSettled(group)) throw new RuntimeException("This group has unsettled balances.");
+
+        expenseShareRepository.deleteAllByExpenseGroup(group);
+        expenseRepository.deleteAllByGroup(group);
+        settlementRepository.deleteAllByGroup(group);
+        groupMembershipRepository.deleteAllByGroup(group);
+        groupRepository.delete(group);
+    }
+
+    @Transactional
+    public void transferOwnership(Group group, User currentOwner, User newOwner){
+        GroupMembership currentOwnerMembership = groupMembershipRepository.findByUserAndGroup(currentOwner, group).orElseThrow(() -> new RuntimeException("This user does not belong to this group."));
+        GroupMembership newOwnerMembership = groupMembershipRepository.findByUserAndGroup(newOwner, group).orElseThrow(() -> new RuntimeException("This user does not belong to this group."));
+        if (currentOwnerMembership.getRole() != GroupRole.OWNER) throw new RuntimeException("Ownership can only be transferred by an owner.");
+        currentOwnerMembership.setRole(GroupRole.MEMBER);
+        newOwnerMembership.setRole(GroupRole.OWNER);
     }
 }
