@@ -18,9 +18,9 @@ public class UserController {
     private final UserService userService;
     private final SettlementService settlementService;
 
-    public UserController(UserService _userService, SettlementService _settlementService) {
-        this.userService = _userService;
-        this.settlementService = _settlementService;
+    public UserController(UserService userService, SettlementService settlementService) {
+        this.userService = userService;
+        this.settlementService = settlementService;
     }
 
     @GetMapping("/me")

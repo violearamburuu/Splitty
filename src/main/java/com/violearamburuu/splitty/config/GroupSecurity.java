@@ -8,8 +8,8 @@ import org.springframework.stereotype.Component;
 public class GroupSecurity {
     private final GroupMembershipRepository memberships;
 
-    public GroupSecurity (GroupMembershipRepository _memberships){
-        this.memberships = _memberships;
+    public GroupSecurity (GroupMembershipRepository memberships){
+        this.memberships = memberships;
     }
 
     public boolean isMember(long groupId, String email){
@@ -17,6 +17,6 @@ public class GroupSecurity {
     }
 
     public boolean isOwner(long groupId, String email){
-        return memberships.existsByUserEmailAndGroupIdandRole(email, groupId, GroupRole.OWNER);
+        return memberships.existsByUserEmailAndGroupIdAndRole(email, groupId, GroupRole.OWNER);
     }
 }

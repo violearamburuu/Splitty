@@ -36,7 +36,7 @@ class SettlementServiceTest {
     void recordSettlement_validInput_saves() {
         User ana = new User("Ana", "ana@test.com", "hash");
         User beto = new User("Beto", "beto@test.com", "hash");
-        Group group = new Group("Trip");
+        Group group = new Group("Trip", "Summer trip");
 
         when(groupRepository.findById(group.getId())).thenReturn(Optional.of(group));
         when(groupService.getAllGroupMembers(group)).thenReturn(List.of(ana, beto));
@@ -51,7 +51,7 @@ class SettlementServiceTest {
     void recordSettlement_userNotMember_throws() {
         User ana = new User("Ana", "ana@test.com", "hash");
         User beto = new User("Beto", "beto@test.com", "hash");
-        Group group = new Group("Trip");
+        Group group = new Group("Trip", "Summer trip");
 
         when(groupRepository.findById(group.getId())).thenReturn(Optional.of(group));
         when(groupService.getAllGroupMembers(group)).thenReturn(List.of(ana)); // Beto missing
@@ -66,7 +66,7 @@ class SettlementServiceTest {
     void recordSettlement_zeroAmount_throws() {
         User ana = new User("Ana", "ana@test.com", "hash");
         User beto = new User("Beto", "beto@test.com", "hash");
-        Group group = new Group("Trip");
+        Group group = new Group("Trip", "Summer trip");
 
         when(groupRepository.findById(group.getId())).thenReturn(Optional.of(group));
         when(groupService.getAllGroupMembers(group)).thenReturn(List.of(ana, beto));

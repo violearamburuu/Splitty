@@ -9,4 +9,5 @@ public interface SettlementRepository extends JpaRepository<Settlement, Long> {
     List<Settlement> findAllByGroup(Group group);
     List<Settlement> findAllByFromUser(User user);
     List<Settlement> findAllByToUser(User user);
+    void deleteAllByGroup(Group group);
 }

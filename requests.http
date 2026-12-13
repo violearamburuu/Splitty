@@ -1,0 +1,147 @@
+# Run the requests in order: each one saves the tokens and IDs that later ones use.
+# Use port 8081 when running with Docker Compose.
+@baseUrl = http://localhost:8081
+
+### Register Ana (skip if already registered)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{ "name": "Ana", "email": "ana@test.com", "password": "pass123" }
+
+### Register Beto (skip if already registered)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{ "name": "Beto", "email": "beto@test.com", "password": "pass123" }
+
+### Log in as Ana
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "ana@test.com", "password": "pass123" }
+
+> {% client.global.set("anaToken", response.body.token); %}
+
+### Log in as Beto
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "beto@test.com", "password": "pass123" }
+
+> {% client.global.set("betoToken", response.body.token); %}
+
+### Get Ana's profile
+GET {{baseUrl}}/users/me
+Authorization: Bearer {{anaToken}}
+
+> {% client.global.set("anaId", response.body.id); %}
+
+### Get Beto's profile
+GET {{baseUrl}}/users/me
+Authorization: Bearer {{betoToken}}
+
+> {% client.global.set("betoId", response.body.id); %}
+
+### Create a group (Ana becomes the owner)
+POST {{baseUrl}}/groups
+Authorization: Bearer {{anaToken}}
+Content-Type: application/json
+
+{ "name": "Trip", "description": "Summer trip" }
+
+> {% client.global.set("groupId", response.body.id); %}
+
+### List Ana's groups
+GET {{baseUrl}}/groups
+Authorization: Bearer {{anaToken}}
+
+### Get the group
+GET {{baseUrl}}/groups/{{groupId}}
+Authorization: Bearer {{anaToken}}
+
+### Get the group as a non-member (expect 403)
+GET {{baseUrl}}/groups/{{groupId}}
+Authorization: Bearer {{betoToken}}
+
+### Update the group
+PATCH {{baseUrl}}/groups/{{groupId}}
+Authorization: Bearer {{anaToken}}
+Content-Type: application/json
+
+{ "name": "Beach trip", "description": "Summer trip" }
+
+### Add Beto to the group
+POST {{baseUrl}}/groups/{{groupId}}/members
+Authorization: Bearer {{anaToken}}
+Content-Type: application/json
+
+{ "email": "beto@test.com" }
+
+### List the members
+GET {{baseUrl}}/groups/{{groupId}}/members
+Authorization: Bearer {{anaToken}}
+
+### Create an expense: Ana paid 60, split 30/30
+POST {{baseUrl}}/groups/{{groupId}}/expenses
+Authorization: Bearer {{anaToken}}
+Content-Type: application/json
+
+{
+  "paidById": {{anaId}},
+  "amount": 60,
+  "date": "2026-07-28",
+  "description": "Dinner",
+  "shares": { "{{anaId}}": 30, "{{betoId}}": 30 }
+}
+
+### List the expenses
+GET {{baseUrl}}/groups/{{groupId}}/expenses
+Authorization: Bearer {{anaToken}}
+
+### Get the balances
+GET {{baseUrl}}/groups/{{groupId}}/balances
+Authorization: Bearer {{anaToken}}
+
+### Get the settle suggestion
+GET {{baseUrl}}/groups/{{groupId}}/settle
+Authorization: Bearer {{anaToken}}
+
+### Delete the group with unsettled balances (expect an error)
+DELETE {{baseUrl}}/groups/{{groupId}}
+Authorization: Bearer {{anaToken}}
+
+### Settle up: Beto pays Ana 30
+POST {{baseUrl}}/groups/{{groupId}}/settlements
+Authorization: Bearer {{betoToken}}
+Content-Type: application/json
+
+{
+  "fromUserId": {{betoId}},
+  "toUserId": {{anaId}},
+  "groupId": {{groupId}},
+  "amount": 30,
+  "date": "2026-07-29"
+}
+
+### List the group's settlements
+GET {{baseUrl}}/groups/{{groupId}}/settlements
+Authorization: Bearer {{anaToken}}
+
+### List Beto's settlements
+GET {{baseUrl}}/users/me/settlements
+Authorization: Bearer {{betoToken}}
+
+### Transfer ownership to Beto
+PUT {{baseUrl}}/groups/{{groupId}}/owner
+Authorization: Bearer {{anaToken}}
+Content-Type: application/json
+
+{ "userId": {{betoId}} }
+
+### Ana leaves the group
+DELETE {{baseUrl}}/groups/{{groupId}}/members/{{anaId}}
+Authorization: Bearer {{anaToken}}
+
+### Delete the group
+DELETE {{baseUrl}}/groups/{{groupId}}
+Authorization: Bearer {{betoToken}}

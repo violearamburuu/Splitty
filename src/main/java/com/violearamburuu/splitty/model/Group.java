@@ -2,7 +2,6 @@ package com.violearamburuu.splitty.model;
 
 import jakarta.persistence.*;
 import lombok.*;
-import java.util.*;
 
 @Entity
 @Table(name = "groups")
@@ -12,10 +11,12 @@ public class Group {
     @GeneratedValue
     private @Getter long id;
     private @Getter
-    @Column(unique = true)
     @Setter String name;
+    private @Getter
+    @Setter String description;
 
-    public Group(String name) {
+    public Group(String name, String description) {
         this.name = name;
+        this.description = description;
     }
-}
+}

@@ -6,4 +6,5 @@ import java.util.*;
 
 public interface ExpenseRepository extends JpaRepository<Expense, Long> {
     List<Expense> findAllByGroup(Group group);
+    void deleteAllByGroup(Group group);
 }

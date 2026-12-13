@@ -35,7 +35,7 @@ class ExpenseServiceTest {
     void createExpense_validInput_savesExpenseAndShares() {
         User ana = new User("Ana", "ana@test.com", "hash");
         User beto = new User("Beto", "beto@test.com", "hash");
-        Group group = new Group("Trip");
+        Group group = new Group("Trip", "Summer trip");
 
         // payer is a member
         when(groupMembershipRepository.findByUserAndGroup(ana, group))
@@ -58,7 +58,7 @@ class ExpenseServiceTest {
     void createExpense_sharesDontSumToTotal_throwsAndSavesNothing() {
         User ana = new User("Ana", "ana@test.com", "hash");
         User beto = new User("Beto", "beto@test.com", "hash");
-        Group group = new Group("Trip");
+        Group group = new Group("Trip", "Summer trip");
 
         when(groupMembershipRepository.findByUserAndGroup(ana, group))
                 .thenReturn(Optional.of(new GroupMembership(ana, group, GroupRole.OWNER)));
@@ -80,7 +80,7 @@ class ExpenseServiceTest {
     @Test
     void createExpense_zeroAmount_throws() {
         User ana = new User("Ana", "ana@test.com", "hash");
-        Group group = new Group("Trip");
+        Group group = new Group("Trip", "Summer trip");
 
         when(groupMembershipRepository.findByUserAndGroup(ana, group))
                 .thenReturn(Optional.of(new GroupMembership(ana, group, GroupRole.OWNER)));
@@ -98,7 +98,7 @@ class ExpenseServiceTest {
     @Test
     void createExpense_payerNotMember_throws() {
         User ana = new User("Ana", "ana@test.com", "hash");
-        Group group = new Group("Trip");
+        Group group = new Group("Trip", "Summer trip");
 
         // payer has NO membership
         when(groupMembershipRepository.findByUserAndGroup(ana, group))

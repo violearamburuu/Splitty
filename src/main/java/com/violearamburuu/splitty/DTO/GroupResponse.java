@@ -1,4 +1,6 @@
 package com.violearamburuu.splitty.DTO;
 
-public record GroupResponse (String name) {
+import com.violearamburuu.splitty.model.GroupRole;
+
+public record GroupResponse (long id, String name, String description, GroupRole role) {
 }
