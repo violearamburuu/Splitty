@@ -87,15 +87,54 @@ Authorization: Bearer {{anaToken}}
 Content-Type: application/json
 
 {
-  "paidById": {{anaId}},
   "amount": 60,
   "date": "2026-07-28",
   "description": "Dinner",
   "shares": { "{{anaId}}": 30, "{{betoId}}": 30 }
 }
 
+> {% client.global.set("expenseId", response.body.id); %}
+
 ### List the expenses
 GET {{baseUrl}}/groups/{{groupId}}/expenses
+Authorization: Bearer {{anaToken}}
+
+### Get one expense
+GET {{baseUrl}}/groups/{{groupId}}/expenses/{{expenseId}}
+Authorization: Bearer {{anaToken}}
+
+### Create an expense charged to an unknown user (expect an error)
+POST {{baseUrl}}/groups/{{groupId}}/expenses
+Authorization: Bearer {{anaToken}}
+Content-Type: application/json
+
+{
+  "amount": 20,
+  "date": "2026-07-28",
+  "description": "Invalid",
+  "shares": { "999999": 20 }
+}
+
+### Create an expense by mistake
+POST {{baseUrl}}/groups/{{groupId}}/expenses
+Authorization: Bearer {{anaToken}}
+Content-Type: application/json
+
+{
+  "amount": 20,
+  "date": "2026-07-28",
+  "description": "Mistake",
+  "shares": { "{{betoId}}": 20 }
+}
+
+> {% client.global.set("mistakeId", response.body.id); %}
+
+### Delete it as Beto, who is neither the payer nor the owner (expect an error)
+DELETE {{baseUrl}}/groups/{{groupId}}/expenses/{{mistakeId}}
+Authorization: Bearer {{betoToken}}
+
+### Delete it as Ana
+DELETE {{baseUrl}}/groups/{{groupId}}/expenses/{{mistakeId}}
 Authorization: Bearer {{anaToken}}
 
 ### Get the balances

@@ -1,5 +1,7 @@
 package com.violearamburuu.splitty.controller;
 
+import com.violearamburuu.splitty.DTO.ExpenseDetailResponse;
+import com.violearamburuu.splitty.DTO.ExpenseShareResponse;
 import com.violearamburuu.splitty.model.Expense;
 import com.violearamburuu.splitty.model.Group;
 import com.violearamburuu.splitty.model.User;
@@ -8,15 +10,17 @@ import com.violearamburuu.splitty.DTO.ExpenseResponse;
 import com.violearamburuu.splitty.services.ExpenseService;
 import com.violearamburuu.splitty.services.GroupService;
 import com.violearamburuu.splitty.services.UserService;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 import java.security.Principal;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+@PreAuthorize("@groupSecurity.isMember(#groupId, authentication.name)")
 @RestController
 @RequestMapping("/groups/{groupId}/expenses")
 public class ExpenseController {
@@ -30,8 +34,22 @@ public class ExpenseController {
         this.groupService = groupService;
     }
 
+    @GetMapping
+    public List<ExpenseResponse> getAll(@PathVariable long groupId){
+        Group group = groupService.findGroupById(groupId);
+        return expenseService.getExpensesByGroup(group).stream().map(e -> new ExpenseResponse(e.getId(), e.getAmount(), e.getPaidBy().getId(), e.getGroup().getId(), e.getDescription(), e.getDate())).toList();
+    }
+
+    @GetMapping("/{expenseId}")
+    public ExpenseDetailResponse getById(@PathVariable long expenseId, @PathVariable long groupId){
+        Expense expense = expenseService.getExpense(expenseId, groupId);
+        return expenseSharesHelper(expense);
+    }
+
+
+    @ResponseStatus(HttpStatus.CREATED)
     @PostMapping
-    public ExpenseResponse createExpense(@PathVariable long groupId, @RequestBody CreateExpenseRequest request, Principal principal) {
+    public ExpenseDetailResponse createExpense(@PathVariable long groupId, @RequestBody CreateExpenseRequest request, Principal principal) {
         User paidBy = userService.findUserByEmail(principal.getName());
         Group group = groupService.findGroupById(groupId);
 
@@ -42,17 +60,22 @@ public class ExpenseController {
 
         Expense expense = expenseService.createExpense(paidBy, group, request.amount(), request.date(), request.description(), shares);
 
-        return new ExpenseResponse(expense.getId(), expense.getAmount(), expense.getPaidBy().getId(), expense.getGroup().getId(), expense.getDescription(), expense.getDate());
+        return expenseSharesHelper(expense);
     }
 
-    @GetMapping
-    public List<ExpenseResponse> getExpensesByGroup(@PathVariable long groupId) {
+    @DeleteMapping("/{expenseId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable long expenseId, @PathVariable long groupId, Principal principal){
+        User user = userService.findUserByEmail(principal.getName());
         Group group = groupService.findGroupById(groupId);
-        List<Expense> expenses = expenseService.getExpensesByGroup(group);
-        List<ExpenseResponse> expenseResponses = new ArrayList<ExpenseResponse>();
-        for(Expense expense : expenses){
-            expenseResponses.add(new ExpenseResponse(expense.getId(), expense.getAmount(), expense.getPaidBy().getId(), expense.getGroup().getId(), expense.getDescription(), expense.getDate()));
-        }
-        return expenseResponses;
+        Expense expense = expenseService.getExpense(expenseId, groupId);
+        expenseService.delete(expense, user, group);
+
+    }
+
+    private ExpenseDetailResponse expenseSharesHelper(Expense expense){
+        List<ExpenseShareResponse> shares = expenseService.getSharesByExpense(expense).stream().map(s -> new ExpenseShareResponse(s.getDebtor().getId(), s.getDebtor().getName(), s.getOwedAmount())).toList();
+        ExpenseDetailResponse detailedResponse = new ExpenseDetailResponse(expense.getId(), expense.getAmount(), expense.getPaidBy().getId(), expense.getGroup().getId(), expense.getDescription(), expense.getDate(), shares);
+        return detailedResponse;
     }
 }
