@@ -53,6 +53,27 @@ The API will be available at `http://localhost:8081`. Keep `--build` after code 
 
 To run it without Docker, see [Development](docs/development.md).
 
+## Pending
+
+**Features**
+
+- Web UI
+- Global exception handler, so errors return a clear status (400, 401, 404, 409) and message instead of an empty 403
+- Recording an expense paid by another member
+- Editing expenses
+- Password reset and account management
+- Pagination for expense and settlement lists
+- Integration tests for the controllers, security rules and repositories
+
+**Known issues**
+
+- Request bodies aren't validated: missing fields, invalid emails and empty passwords aren't rejected cleanly
+- Amounts with more than two decimals are accepted, so rounding can make shares stop adding up to the total
+- Emails are case-sensitive, so `Ana@test.com` and `ana@test.com` count as different users
+- Adding the same member twice at the same moment can create a duplicate membership
+- Deleting an old expense or settlement can leave a former member with an unsettled balance
+- With Docker Compose, the app can start before PostgreSQL is ready and exit on the first run
+
 ## Documentation
 
 - [API reference](docs/api.md): endpoints, permissions and an example flow
