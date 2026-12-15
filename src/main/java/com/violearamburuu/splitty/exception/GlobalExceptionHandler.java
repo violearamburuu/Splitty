@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.security.access.AccessDeniedException;
 import java.time.Instant;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import org.springframework.security.core.AuthenticationException;
 
 @RestControllerAdvice
 @Slf4j
@@ -56,5 +57,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ErrorResponse response = new ErrorResponse("Something went wrong", HttpStatus.INTERNAL_SERVER_ERROR.value(), Instant.now());
         log.error("Unexpected error", exception);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ErrorResponse> handleMissingToken(AuthenticationException exception){
+        ErrorResponse response = new ErrorResponse("Authentication required.", HttpStatus.UNAUTHORIZED.value(), Instant.now());
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
     }
 }
