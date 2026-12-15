@@ -1,5 +1,6 @@
 package com.violearamburuu.splitty.services;
 
+import com.violearamburuu.splitty.exception.ForbiddenException;
 import com.violearamburuu.splitty.exception.NotFoundException;
 import com.violearamburuu.splitty.model.*;
 import com.violearamburuu.splitty.repository.GroupMembershipRepository;
@@ -52,7 +53,7 @@ public class SettlementService {
         Settlement settlement = settlementRepository.findByIdAndGroupId(settlementId, groupId).orElseThrow(() -> new NotFoundException("This settlement does not exist."));
         boolean isPayer = settlement.getFromUser().getId() == user.getId();
         boolean isOwner = groupMembershipRepository.existsByUserEmailAndGroupIdAndRole(user.getEmail(), groupId, GroupRole.OWNER);
-        if (!isPayer && !isOwner) throw new RuntimeException("Only the payer or the group owner can delete this settlement.");
+        if (!isPayer && !isOwner) throw new ForbiddenException("Only the payer or the group owner can delete this settlement.");
 
         settlementRepository.delete(settlement);
     }

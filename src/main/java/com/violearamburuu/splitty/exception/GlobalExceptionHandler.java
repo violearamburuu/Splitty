@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import org.springframework.security.access.AccessDeniedException;
 import java.time.Instant;
 
 @RestControllerAdvice
@@ -27,5 +28,17 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleConflict(ConflictException exception){
         ErrorResponse response = new ErrorResponse(exception.getMessage(), HttpStatus.CONFLICT.value(), Instant.now());
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
+
+    @ExceptionHandler(ForbiddenException.class)
+    public ResponseEntity<ErrorResponse> handleForbidden(ForbiddenException exception){
+        ErrorResponse response = new ErrorResponse(exception.getMessage(),  HttpStatus.FORBIDDEN.value(), Instant.now());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public  ResponseEntity<ErrorResponse> handleAccessDenied(AccessDeniedException exception){
+        ErrorResponse response = new ErrorResponse("You don't have permission to do this.", HttpStatus.FORBIDDEN.value(), Instant.now());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
     }
 }

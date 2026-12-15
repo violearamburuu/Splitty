@@ -1,5 +1,6 @@
 package com.violearamburuu.splitty.services;
 
+import com.violearamburuu.splitty.exception.ForbiddenException;
 import com.violearamburuu.splitty.exception.NotFoundException;
 import com.violearamburuu.splitty.model.*;
 import com.violearamburuu.splitty.repository.*;
@@ -26,7 +27,7 @@ public class ExpenseService {
     @Transactional
     public Expense createExpense(User user, Group group, BigDecimal amount, LocalDate date, String description, Map<User, BigDecimal> shares){
         groupRepository.findById(group.getId()).orElseThrow(() -> new NotFoundException("This group doesn't exist"));
-        groupMembershipRepository.findByUserAndGroup(user, group).orElseThrow(() -> new RuntimeException("This user does not belong to this group."));
+        groupMembershipRepository.findByUserAndGroup(user, group).orElseThrow(() -> new ForbiddenException("This user does not belong to this group."));
         if (shares.isEmpty()) throw new RuntimeException("An expense needs at least one share.");
         if(amount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new RuntimeException("This is not a valid amount.");
@@ -65,7 +66,7 @@ public class ExpenseService {
     public void delete(Expense expense, User user, Group group){
         boolean isPayer = expense.getPaidBy().getId() == user.getId();
         boolean isOwner = groupMembershipRepository.existsByUserEmailAndGroupIdAndRole(user.getEmail(), group.getId(), GroupRole.OWNER);
-        if (!isPayer && !isOwner) throw new RuntimeException("Only the payer or the group owner can delete this expense.");
+        if (!isPayer && !isOwner) throw new ForbiddenException("Only the payer or the group owner can delete this expense.");
 
         expenseShareRepository.deleteAllByExpense(expense);
         expenseRepository.delete(expense);
