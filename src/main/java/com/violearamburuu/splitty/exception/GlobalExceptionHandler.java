@@ -22,4 +22,10 @@ public class GlobalExceptionHandler {
         ErrorResponse response = new ErrorResponse(exception.getMessage(), HttpStatus.UNAUTHORIZED.value(), Instant.now());
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
     }
+
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<ErrorResponse> handleConflict(ConflictException exception){
+        ErrorResponse response = new ErrorResponse(exception.getMessage(), HttpStatus.CONFLICT.value(), Instant.now());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
 }

@@ -1,5 +1,6 @@
 package com.violearamburuu.splitty.services;
 
+import com.violearamburuu.splitty.exception.ConflictException;
 import com.violearamburuu.splitty.exception.NotFoundException;
 import com.violearamburuu.splitty.model.*;
 import com.violearamburuu.splitty.repository.*;
@@ -56,7 +57,7 @@ public class GroupService {
     public GroupMembership addMemberToGroup(User currentUser, User addedMember, Group group){
         GroupMembership membership = groupMembershipRepository.findByUserAndGroup(currentUser, group).orElseThrow(() -> new RuntimeException("This user doesn't belong to given group"));
         if (membership.getRole() != GroupRole.OWNER) throw new RuntimeException("This user isn't the group's owner");
-        if (groupMembershipRepository.findByUserAndGroup(addedMember, group).isPresent()) throw new RuntimeException("This user already belongs to this group.");
+        if (groupMembershipRepository.findByUserAndGroup(addedMember, group).isPresent()) throw new ConflictException("This user already belongs to this group.");
 
         GroupMembership newMembership = new GroupMembership(addedMember, group, GroupRole.MEMBER);
         groupMembershipRepository.save(newMembership);
@@ -68,8 +69,8 @@ public class GroupService {
         GroupMembership userMembership = groupMembershipRepository.findByUserAndGroup(member, group).orElseThrow(() -> new RuntimeException("This user does not belong to this group."));
         boolean isSelf = currentUser.getId() == member.getId();
         if (!isSelf && currentUserMembership.getRole() != GroupRole.OWNER) throw new RuntimeException("Only the owner can remove other members.");
-        if (userMembership.getRole() == GroupRole.OWNER) throw new RuntimeException("The owner must transfer ownership before leaving.");
-        if (balanceService.calculateBalances(group).get(member).signum() != 0) throw new RuntimeException("This member has an unsettled balance.");
+        if (userMembership.getRole() == GroupRole.OWNER) throw new ConflictException("The owner must transfer ownership before leaving.");
+        if (balanceService.calculateBalances(group).get(member).signum() != 0) throw new ConflictException("This member has an unsettled balance.");
         groupMembershipRepository.delete(userMembership);
     }
 
@@ -98,7 +99,7 @@ public class GroupService {
     public void deleteGroup(Group group, User user){
         GroupMembership membership = groupMembershipRepository.findByUserAndGroup(user, group).orElseThrow(() -> new RuntimeException("This user does not belong to this group."));
         if (membership.getRole() != GroupRole.OWNER) throw new RuntimeException("Group can only be deleted by their owner.");
-        if (!balanceService.isSettled(group)) throw new RuntimeException("This group has unsettled balances.");
+        if (!balanceService.isSettled(group)) throw new ConflictException("This group has unsettled balances.");
 
         expenseShareRepository.deleteAllByExpenseGroup(group);
         expenseRepository.deleteAllByGroup(group);

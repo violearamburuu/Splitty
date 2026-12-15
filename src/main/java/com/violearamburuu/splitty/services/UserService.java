@@ -1,5 +1,6 @@
 package com.violearamburuu.splitty.services;
 
+import com.violearamburuu.splitty.exception.ConflictException;
 import com.violearamburuu.splitty.exception.NotFoundException;
 import com.violearamburuu.splitty.model.*;
 import com.violearamburuu.splitty.repository.UserRepository;
@@ -18,7 +19,7 @@ public class UserService {
 
     public User createUser(String name, String email, String password){
         if (userRepository.findByEmail(email).isPresent()){
-            throw new RuntimeException("Email already in use: " + email);
+            throw new ConflictException("Email already in use: " + email);
         }
         String hashedPassword = passwordEncoder.encode(password);
         User user = new User(name, email, hashedPassword);
