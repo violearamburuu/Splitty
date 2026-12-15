@@ -45,6 +45,29 @@ An owner can't leave a group without transferring ownership first.
 | `POST /groups/{groupId}/settlements` | Member | Record a payment you made to another member |
 | `DELETE /groups/{groupId}/settlements/{settlementId}` | Payer or owner | Delete a recorded payment |
 
+## Errors
+
+Errors return a matching HTTP status and a JSON body:
+
+```json
+{
+  "message": "This expense does not exist.",
+  "status": 404,
+  "timestamp": "2026-12-15T22:39:51.813Z"
+}
+```
+
+| Status | When |
+|--------|------|
+| 400 | The request is invalid, such as shares that don't add up to the total |
+| 401 | The credentials are wrong, or the token is missing or invalid |
+| 403 | You aren't allowed to perform the action |
+| 404 | The resource doesn't exist |
+| 409 | The current state blocks the action, such as an unsettled balance or an email already in use |
+| 500 | Something unexpected failed on the server |
+
+Errors raised by Spring itself, such as malformed JSON or an unsupported method, use a different body, with `title` and `detail` instead of `message`.
+
 ## Example flow
 
 1. `POST /auth/register` — create a user, receive a JWT.

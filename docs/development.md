@@ -47,7 +47,7 @@ The app reads its datasource URL from `SPRING_DATASOURCE_URL` and falls back to 
 
 ## Testing
 
-Unit tests cover the service layer, including the balance calculation and debt-simplification algorithm, using JUnit 5 and Mockito (repositories are mocked, so no database is required).
+Unit tests cover the service layer, including the balance calculation and debt-simplification algorithm, using JUnit 5 and Mockito (repositories are mocked, so no database is required). The exception handler is tested with MockMvc, checking the status and body of the responses.
 
 ```bash
 mvn test
