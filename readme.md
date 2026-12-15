@@ -17,6 +17,7 @@ A REST API for splitting shared expenses among groups: track who paid for what, 
 - **Settlements** — record real payments between members to square up debts.
 - **JWT authentication** — stateless auth; passwords hashed with BCrypt, protected endpoints require a bearer token.
 - **Per-group authorization** — only members can see a group's data, and only its owner can manage it.
+- **Consistent errors** — clear status codes (400, 401, 403, 404, 409) with a JSON message. [Error format](docs/api.md#errors).
 
 ## Tech stack
 
@@ -71,6 +72,8 @@ To run it without Docker, see [Development](docs/development.md).
 - Emails are case-sensitive, so `Ana@test.com` and `ana@test.com` count as different users
 - Adding the same member twice at the same moment can create a duplicate membership
 - Deleting an old expense or settlement can leave a former member with an unsettled balance
+- Errors raised by Spring itself, such as malformed JSON, use a different JSON format
+- Login response time can reveal whether an email is registered
 - With Docker Compose, the app can start before PostgreSQL is ready and exit on the first run
 
 ## Documentation

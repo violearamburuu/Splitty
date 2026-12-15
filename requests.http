@@ -103,7 +103,7 @@ Authorization: Bearer {{anaToken}}
 GET {{baseUrl}}/groups/{{groupId}}/expenses/{{expenseId}}
 Authorization: Bearer {{anaToken}}
 
-### Create an expense charged to an unknown user (expect an error)
+### Create an expense charged to an unknown user (expect 404)
 POST {{baseUrl}}/groups/{{groupId}}/expenses
 Authorization: Bearer {{anaToken}}
 Content-Type: application/json
@@ -129,7 +129,7 @@ Content-Type: application/json
 
 > {% client.global.set("mistakeId", response.body.id); %}
 
-### Delete it as Beto, who is neither the payer nor the owner (expect an error)
+### Delete it as Beto, who is neither the payer nor the owner (expect 403)
 DELETE {{baseUrl}}/groups/{{groupId}}/expenses/{{mistakeId}}
 Authorization: Bearer {{betoToken}}
 
@@ -145,7 +145,7 @@ Authorization: Bearer {{anaToken}}
 GET {{baseUrl}}/groups/{{groupId}}/suggested-transfers
 Authorization: Bearer {{anaToken}}
 
-### Delete the group with unsettled balances (expect an error)
+### Delete the group with unsettled balances (expect 409)
 DELETE {{baseUrl}}/groups/{{groupId}}
 Authorization: Bearer {{anaToken}}
 
