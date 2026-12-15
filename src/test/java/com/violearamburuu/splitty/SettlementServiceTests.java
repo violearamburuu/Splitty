@@ -1,5 +1,6 @@
 package com.violearamburuu.splitty;
 
+import com.violearamburuu.splitty.exception.BadRequestException;
 import com.violearamburuu.splitty.model.*;
 import com.violearamburuu.splitty.repository.GroupRepository;
 import com.violearamburuu.splitty.repository.SettlementRepository;
@@ -56,7 +57,7 @@ class SettlementServiceTest {
         when(groupRepository.findById(group.getId())).thenReturn(Optional.of(group));
         when(groupService.getAllGroupMembers(group)).thenReturn(List.of(ana)); // Beto missing
 
-        assertThrows(RuntimeException.class, () ->
+        assertThrows(BadRequestException.class, () ->
                 settlementService.recordSettlement(beto, ana, group, new BigDecimal("30"), LocalDate.now()));
 
         verify(settlementRepository, never()).save(any());
@@ -71,7 +72,7 @@ class SettlementServiceTest {
         when(groupRepository.findById(group.getId())).thenReturn(Optional.of(group));
         when(groupService.getAllGroupMembers(group)).thenReturn(List.of(ana, beto));
 
-        assertThrows(RuntimeException.class, () ->
+        assertThrows(BadRequestException.class, () ->
                 settlementService.recordSettlement(beto, ana, group, BigDecimal.ZERO, LocalDate.now()));
 
         verify(settlementRepository, never()).save(any());

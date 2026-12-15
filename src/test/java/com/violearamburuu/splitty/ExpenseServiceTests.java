@@ -1,5 +1,8 @@
 package com.violearamburuu.splitty;
 
+import com.violearamburuu.splitty.exception.BadRequestException;
+import com.violearamburuu.splitty.exception.ForbiddenException;
+import com.violearamburuu.splitty.exception.NotFoundException;
 import com.violearamburuu.splitty.model.*;
 import com.violearamburuu.splitty.repository.ExpenseRepository;
 import com.violearamburuu.splitty.repository.ExpenseShareRepository;
@@ -47,7 +50,7 @@ class ExpenseServiceTest {
     private void assertCreateFails(User payer, Group group, String amount, Map<User, BigDecimal> shares) {
         when(groupRepository.findById(group.getId())).thenReturn(Optional.of(group));
 
-        assertThrows(RuntimeException.class, () ->
+        assertThrows(BadRequestException.class, () ->
                 expenseService.createExpense(payer, group, new BigDecimal(amount),
                         LocalDate.now(), "Dinner", shares));
 
@@ -97,7 +100,7 @@ class ExpenseServiceTest {
         );
 
         when(groupRepository.findById(group.getId())).thenReturn(Optional.of(group));
-        assertThrows(RuntimeException.class, () ->
+        assertThrows(BadRequestException.class, () ->
                 expenseService.createExpense(ana, group, new BigDecimal("60"),
                         LocalDate.now(), "Dinner", shares));
 
@@ -115,7 +118,7 @@ class ExpenseServiceTest {
         Map<User, BigDecimal> shares = Map.of(ana, BigDecimal.ZERO);
 
         when(groupRepository.findById(group.getId())).thenReturn(Optional.of(group));
-        assertThrows(RuntimeException.class, () ->
+        assertThrows(BadRequestException.class, () ->
                 expenseService.createExpense(ana, group, BigDecimal.ZERO,
                         LocalDate.now(), "Dinner", shares));
 
@@ -134,7 +137,7 @@ class ExpenseServiceTest {
         Map<User, BigDecimal> shares = Map.of(ana, new BigDecimal("60"));
 
         when(groupRepository.findById(group.getId())).thenReturn(Optional.of(group));
-        assertThrows(RuntimeException.class, () ->
+        assertThrows(ForbiddenException.class, () ->
                 expenseService.createExpense(ana, group, new BigDecimal("60"),
                         LocalDate.now(), "Dinner", shares));
 
@@ -187,7 +190,7 @@ class ExpenseServiceTest {
     void getExpense_missingOrInAnotherGroup_throws() {
         when(expenseRepository.findByIdAndGroupId(5L, 2L)).thenReturn(Optional.empty());
 
-        assertThrows(RuntimeException.class, () -> expenseService.getExpense(5L, 2L));
+        assertThrows(NotFoundException.class, () -> expenseService.getExpense(5L, 2L));
     }
 
     // --- delete ---
@@ -226,7 +229,7 @@ class ExpenseServiceTest {
         Group group = new Group("Trip", "Summer trip");
         Expense expense = new Expense(new BigDecimal("60"), beto, group, "Dinner", LocalDate.now());
 
-        assertThrows(RuntimeException.class, () -> expenseService.delete(expense, caro, group));
+        assertThrows(ForbiddenException.class, () -> expenseService.delete(expense, caro, group));
 
         verifyNoInteractions(expenseRepository, expenseShareRepository);
     }
