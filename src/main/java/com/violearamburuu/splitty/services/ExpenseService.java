@@ -1,5 +1,8 @@
 package com.violearamburuu.splitty.services;
 
+import com.violearamburuu.splitty.exception.BadRequestException;
+import com.violearamburuu.splitty.exception.ForbiddenException;
+import com.violearamburuu.splitty.exception.NotFoundException;
 import com.violearamburuu.splitty.model.*;
 import com.violearamburuu.splitty.repository.*;
 import jakarta.transaction.Transactional;
@@ -24,20 +27,20 @@ public class ExpenseService {
 
     @Transactional
     public Expense createExpense(User user, Group group, BigDecimal amount, LocalDate date, String description, Map<User, BigDecimal> shares){
-        groupRepository.findById(group.getId()).orElseThrow(() -> new RuntimeException("This group doesn't exist"));
-        groupMembershipRepository.findByUserAndGroup(user, group).orElseThrow(() -> new RuntimeException("This user does not belong to this group."));
-        if (shares.isEmpty()) throw new RuntimeException("An expense needs at least one share.");
+        groupRepository.findById(group.getId()).orElseThrow(() -> new NotFoundException("This group doesn't exist"));
+        groupMembershipRepository.findByUserAndGroup(user, group).orElseThrow(() -> new ForbiddenException("This user does not belong to this group."));
+        if (shares.isEmpty()) throw new BadRequestException("An expense needs at least one share.");
         if(amount.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new RuntimeException("This is not a valid amount.");
+            throw new BadRequestException("This is not a valid amount.");
         }
 
         BigDecimal sum = BigDecimal.ZERO;
         for (Map.Entry<User, BigDecimal> entry : shares.entrySet()) {
-            if (entry.getValue().signum() <= 0) throw new RuntimeException("Shares must be greater than zero.");
-            if (groupMembershipRepository.findByUserAndGroup(entry.getKey(), group).isEmpty()) throw new RuntimeException("Every debtor must belong to this group.");
+            if (entry.getValue().signum() <= 0) throw new BadRequestException("Shares must be greater than zero.");
+            if (groupMembershipRepository.findByUserAndGroup(entry.getKey(), group).isEmpty()) throw new BadRequestException("Every debtor must belong to this group.");
             sum = sum.add(entry.getValue());
         }
-        if (sum.compareTo(amount) != 0) throw new RuntimeException("The shared do not line up.");
+        if (sum.compareTo(amount) != 0) throw new BadRequestException("The shares do not line up to the total.");
 
         Expense newExpense = new Expense(amount, user, group, description, date);
         expenseRepository.save(newExpense);
@@ -52,7 +55,7 @@ public class ExpenseService {
     }
 
     public Expense getExpense(long expenseId, long groupId){
-       Expense expense = expenseRepository.findByIdAndGroupId(expenseId, groupId).orElseThrow(() -> new RuntimeException("This expense does not exist."));
+       Expense expense = expenseRepository.findByIdAndGroupId(expenseId, groupId).orElseThrow(() -> new NotFoundException("This expense does not exist."));
        return expense;
     }
 
@@ -64,7 +67,7 @@ public class ExpenseService {
     public void delete(Expense expense, User user, Group group){
         boolean isPayer = expense.getPaidBy().getId() == user.getId();
         boolean isOwner = groupMembershipRepository.existsByUserEmailAndGroupIdAndRole(user.getEmail(), group.getId(), GroupRole.OWNER);
-        if (!isPayer && !isOwner) throw new RuntimeException("Only the payer or the group owner can delete this expense.");
+        if (!isPayer && !isOwner) throw new ForbiddenException("Only the payer or the group owner can delete this expense.");
 
         expenseShareRepository.deleteAllByExpense(expense);
         expenseRepository.delete(expense);

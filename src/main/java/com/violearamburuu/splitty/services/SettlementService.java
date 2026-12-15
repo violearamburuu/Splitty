@@ -1,5 +1,8 @@
 package com.violearamburuu.splitty.services;
 
+import com.violearamburuu.splitty.exception.BadRequestException;
+import com.violearamburuu.splitty.exception.ForbiddenException;
+import com.violearamburuu.splitty.exception.NotFoundException;
 import com.violearamburuu.splitty.model.*;
 import com.violearamburuu.splitty.repository.GroupMembershipRepository;
 import com.violearamburuu.splitty.repository.GroupRepository;
@@ -25,11 +28,11 @@ public class SettlementService {
     }
 
     public Settlement recordSettlement(User fromUser, User toUser, Group group, BigDecimal amount, LocalDate date){
-        groupRepository.findById(group.getId()).orElseThrow(() -> new RuntimeException("This group does not exist."));
+        groupRepository.findById(group.getId()).orElseThrow(() -> new NotFoundException("This group does not exist."));
         List<User> members = groupService.getAllGroupMembers(group);
-        if(!members.contains(fromUser) || !members.contains(toUser)) throw new RuntimeException("These users do not belong to this group.");
-        if (toUser.getEmail().equals(fromUser.getEmail())) throw new RuntimeException("You cannot settle with yourself.");
-        if(amount.compareTo(BigDecimal.ZERO) <= 0) throw new RuntimeException("Amount cannot be less or equal to zero.");
+        if(!members.contains(fromUser) || !members.contains(toUser)) throw new BadRequestException("These users do not belong to this group.");
+        if (toUser.getEmail().equals(fromUser.getEmail())) throw new BadRequestException("You cannot settle with yourself.");
+        if(amount.compareTo(BigDecimal.ZERO) <= 0) throw new BadRequestException("Amount cannot be less or equal to zero.");
 
         Settlement settlement = new Settlement(fromUser, toUser, group, amount, date);
         settlementRepository.save(settlement);
@@ -48,10 +51,10 @@ public class SettlementService {
     }
 
     public void delete(long groupId, long settlementId, User user){
-        Settlement settlement = settlementRepository.findByIdAndGroupId(settlementId, groupId).orElseThrow(() -> new RuntimeException("This settlement does not exist."));
+        Settlement settlement = settlementRepository.findByIdAndGroupId(settlementId, groupId).orElseThrow(() -> new NotFoundException("This settlement does not exist."));
         boolean isPayer = settlement.getFromUser().getId() == user.getId();
         boolean isOwner = groupMembershipRepository.existsByUserEmailAndGroupIdAndRole(user.getEmail(), groupId, GroupRole.OWNER);
-        if (!isPayer && !isOwner) throw new RuntimeException("Only the payer or the group owner can delete this settlement.");
+        if (!isPayer && !isOwner) throw new ForbiddenException("Only the payer or the group owner can delete this settlement.");
 
         settlementRepository.delete(settlement);
     }

@@ -1,5 +1,7 @@
 package com.violearamburuu.splitty;
 
+import com.violearamburuu.splitty.exception.ConflictException;
+import com.violearamburuu.splitty.exception.NotFoundException;
 import com.violearamburuu.splitty.model.User;
 import com.violearamburuu.splitty.repository.UserRepository;
 import com.violearamburuu.splitty.services.UserService;
@@ -47,7 +49,7 @@ class UserServiceTest {
         when(userRepository.findByEmail("ana@test.com"))
                 .thenReturn(Optional.of(new User("Ana", "ana@test.com", "hash")));
 
-        assertThrows(RuntimeException.class, () ->
+        assertThrows(ConflictException.class, () ->
                 userService.createUser("Ana", "ana@test.com", "rawpass"));
 
         verify(userRepository, never()).save(any());
@@ -57,7 +59,7 @@ class UserServiceTest {
     void findUserByEmail_notFound_throws() {
         when(userRepository.findByEmail("missing@test.com")).thenReturn(Optional.empty());
 
-        assertThrows(RuntimeException.class, () ->
+        assertThrows(NotFoundException.class, () ->
                 userService.findUserByEmail("missing@test.com"));
     }
 }

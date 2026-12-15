@@ -5,6 +5,8 @@ package com.violearamburuu.splitty.controller;
 import com.violearamburuu.splitty.DTO.AuthResponse;
 import com.violearamburuu.splitty.DTO.LoginRequest;
 import com.violearamburuu.splitty.DTO.RegisterRequest;
+import com.violearamburuu.splitty.exception.InvalidCredentialsException;
+import com.violearamburuu.splitty.exception.NotFoundException;
 import com.violearamburuu.splitty.model.User;
 import com.violearamburuu.splitty.security.JwtUtil;
 import com.violearamburuu.splitty.services.UserService;
@@ -29,9 +31,15 @@ public class AuthController {
 
     @PostMapping("/login")
     public AuthResponse login(@RequestBody LoginRequest request) {
-        User user = userService.findUserByEmail(request.email());
+        User user;
+        try{
+            user = userService.findUserByEmail(request.email());
+        } catch (NotFoundException e) {
+            throw new InvalidCredentialsException("Invalid credentials");
+        }
+
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
-            throw new RuntimeException("Invalid credentials");
+            throw new InvalidCredentialsException("Invalid credentials");
         }
         return new AuthResponse(jwtUtil.generateToken(user.getEmail()));
     }

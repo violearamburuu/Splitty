@@ -1,5 +1,8 @@
 package com.violearamburuu.splitty;
 
+import com.violearamburuu.splitty.exception.ConflictException;
+import com.violearamburuu.splitty.exception.ForbiddenException;
+import com.violearamburuu.splitty.exception.NotFoundException;
 import com.violearamburuu.splitty.model.*;
 import com.violearamburuu.splitty.repository.*;
 import com.violearamburuu.splitty.services.BalanceService;
@@ -87,7 +90,7 @@ class GroupServiceTest {
         when(groupMembershipRepository.findByUserAndGroup(ana, group))
                 .thenReturn(Optional.of(new GroupMembership(ana, group, GroupRole.MEMBER)));
 
-        assertThrows(RuntimeException.class, () ->
+        assertThrows(ForbiddenException.class, () ->
                 groupService.addMemberToGroup(ana, beto, group));
 
         verify(groupMembershipRepository, never()).save(any());
@@ -102,7 +105,7 @@ class GroupServiceTest {
         when(groupMembershipRepository.findByUserAndGroup(ana, group))
                 .thenReturn(Optional.empty());                    // caller isn't a member at all
 
-        assertThrows(RuntimeException.class, () ->
+        assertThrows(ForbiddenException.class, () ->
                 groupService.addMemberToGroup(ana, beto, group));
 
         verify(groupMembershipRepository, never()).save(any());
@@ -119,7 +122,7 @@ class GroupServiceTest {
         when(groupMembershipRepository.findByUserAndGroup(beto, group))
                 .thenReturn(Optional.of(new GroupMembership(beto, group, GroupRole.MEMBER)));
 
-        assertThrows(RuntimeException.class, () ->
+        assertThrows(ConflictException.class, () ->
                 groupService.addMemberToGroup(ana, beto, group));
 
         verify(groupMembershipRepository, never()).save(any());
@@ -175,7 +178,7 @@ class GroupServiceTest {
         givenMembership(beto, group, GroupRole.MEMBER);
         givenMembership(caro, group, GroupRole.MEMBER);
 
-        assertThrows(RuntimeException.class, () ->
+        assertThrows(ForbiddenException.class, () ->
                 groupService.removeMemberFromGroup(beto, caro, group));
 
         verify(groupMembershipRepository, never()).delete(any());
@@ -187,7 +190,7 @@ class GroupServiceTest {
         Group group = new Group("Trip", "Summer trip");
         givenMembership(ana, group, GroupRole.OWNER);
 
-        assertThrows(RuntimeException.class, () ->
+        assertThrows(ConflictException.class, () ->
                 groupService.removeMemberFromGroup(ana, ana, group));
 
         verify(groupMembershipRepository, never()).delete(any());
@@ -202,7 +205,7 @@ class GroupServiceTest {
         givenMembership(beto, group, GroupRole.MEMBER);
         when(balanceService.calculateBalances(group)).thenReturn(Map.of(beto, new BigDecimal("-30")));
 
-        assertThrows(RuntimeException.class, () ->
+        assertThrows(ConflictException.class, () ->
                 groupService.removeMemberFromGroup(ana, beto, group));
 
         verify(groupMembershipRepository, never()).delete(any());
@@ -235,7 +238,7 @@ class GroupServiceTest {
         givenMembership(ana, group, GroupRole.OWNER);
         when(balanceService.isSettled(group)).thenReturn(false);
 
-        assertThrows(RuntimeException.class, () -> groupService.deleteGroup(group, ana));
+        assertThrows(ConflictException.class, () -> groupService.deleteGroup(group, ana));
 
         verifyNoInteractions(expenseShareRepository, expenseRepository, settlementRepository, groupRepository);
         verify(groupMembershipRepository, never()).deleteAllByGroup(any());
@@ -247,7 +250,7 @@ class GroupServiceTest {
         Group group = new Group("Trip", "Summer trip");
         givenMembership(beto, group, GroupRole.MEMBER);
 
-        assertThrows(RuntimeException.class, () -> groupService.deleteGroup(group, beto));
+        assertThrows(ForbiddenException.class, () -> groupService.deleteGroup(group, beto));
 
         verifyNoInteractions(expenseShareRepository, expenseRepository, settlementRepository, groupRepository);
         verify(groupMembershipRepository, never()).deleteAllByGroup(any());
@@ -277,7 +280,7 @@ class GroupServiceTest {
         GroupMembership betoMembership = givenMembership(beto, group, GroupRole.MEMBER);
         GroupMembership caroMembership = givenMembership(caro, group, GroupRole.MEMBER);
 
-        assertThrows(RuntimeException.class, () -> groupService.transferOwnership(group, beto, caro));
+        assertThrows(ForbiddenException.class, () -> groupService.transferOwnership(group, beto, caro));
 
         assertEquals(GroupRole.MEMBER, betoMembership.getRole());
         assertEquals(GroupRole.MEMBER, caroMembership.getRole());
@@ -291,7 +294,7 @@ class GroupServiceTest {
         GroupMembership anaMembership = givenMembership(ana, group, GroupRole.OWNER);
         when(groupMembershipRepository.findByUserAndGroup(beto, group)).thenReturn(Optional.empty());
 
-        assertThrows(RuntimeException.class, () -> groupService.transferOwnership(group, ana, beto));
+        assertThrows(NotFoundException.class, () -> groupService.transferOwnership(group, ana, beto));
 
         assertEquals(GroupRole.OWNER, anaMembership.getRole());
     }
