@@ -1,5 +1,6 @@
 package com.violearamburuu.splitty.services;
 
+import com.violearamburuu.splitty.exception.BadRequestException;
 import com.violearamburuu.splitty.exception.ForbiddenException;
 import com.violearamburuu.splitty.exception.NotFoundException;
 import com.violearamburuu.splitty.model.*;
@@ -28,18 +29,18 @@ public class ExpenseService {
     public Expense createExpense(User user, Group group, BigDecimal amount, LocalDate date, String description, Map<User, BigDecimal> shares){
         groupRepository.findById(group.getId()).orElseThrow(() -> new NotFoundException("This group doesn't exist"));
         groupMembershipRepository.findByUserAndGroup(user, group).orElseThrow(() -> new ForbiddenException("This user does not belong to this group."));
-        if (shares.isEmpty()) throw new RuntimeException("An expense needs at least one share.");
+        if (shares.isEmpty()) throw new BadRequestException("An expense needs at least one share.");
         if(amount.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new RuntimeException("This is not a valid amount.");
+            throw new BadRequestException("This is not a valid amount.");
         }
 
         BigDecimal sum = BigDecimal.ZERO;
         for (Map.Entry<User, BigDecimal> entry : shares.entrySet()) {
-            if (entry.getValue().signum() <= 0) throw new RuntimeException("Shares must be greater than zero.");
-            if (groupMembershipRepository.findByUserAndGroup(entry.getKey(), group).isEmpty()) throw new RuntimeException("Every debtor must belong to this group.");
+            if (entry.getValue().signum() <= 0) throw new BadRequestException("Shares must be greater than zero.");
+            if (groupMembershipRepository.findByUserAndGroup(entry.getKey(), group).isEmpty()) throw new BadRequestException("Every debtor must belong to this group.");
             sum = sum.add(entry.getValue());
         }
-        if (sum.compareTo(amount) != 0) throw new RuntimeException("The shared do not line up.");
+        if (sum.compareTo(amount) != 0) throw new BadRequestException("The shared do not line up to the total.");
 
         Expense newExpense = new Expense(amount, user, group, description, date);
         expenseRepository.save(newExpense);

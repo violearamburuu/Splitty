@@ -41,4 +41,10 @@ public class GlobalExceptionHandler {
         ErrorResponse response = new ErrorResponse("You don't have permission to do this.", HttpStatus.FORBIDDEN.value(), Instant.now());
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
     }
+
+    @ExceptionHandler(BadRequestException.class)
+    public  ResponseEntity<ErrorResponse> handleBadRequest(BadRequestException exception){
+        ErrorResponse response = new ErrorResponse(exception.getMessage(), HttpStatus.BAD_REQUEST.value(), Instant.now());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
 }
