@@ -58,7 +58,6 @@ To run it without Docker, see [Development](docs/development.md).
 **Features**
 
 - Web UI
-- Global exception handler, so errors return a clear status (400, 401, 404, 409) and message instead of an empty 403
 - Recording an expense paid by another member
 - Editing expenses
 - Password reset and account management

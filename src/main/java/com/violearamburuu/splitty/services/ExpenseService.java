@@ -40,7 +40,7 @@ public class ExpenseService {
             if (groupMembershipRepository.findByUserAndGroup(entry.getKey(), group).isEmpty()) throw new BadRequestException("Every debtor must belong to this group.");
             sum = sum.add(entry.getValue());
         }
-        if (sum.compareTo(amount) != 0) throw new BadRequestException("The shared do not line up to the total.");
+        if (sum.compareTo(amount) != 0) throw new BadRequestException("The shares do not line up to the total.");
 
         Expense newExpense = new Expense(amount, user, group, description, date);
         expenseRepository.save(newExpense);
