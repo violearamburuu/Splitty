@@ -1,5 +1,6 @@
 package com.violearamburuu.splitty.services;
 
+import com.violearamburuu.splitty.exception.NotFoundException;
 import com.violearamburuu.splitty.model.*;
 import com.violearamburuu.splitty.repository.*;
 import jakarta.transaction.Transactional;
@@ -39,7 +40,7 @@ public class GroupService {
     }
 
     public Group findGroupById(long id){
-        return groupRepository.findById(id).orElseThrow(() -> new RuntimeException("This group does not exist."));
+        return groupRepository.findById(id).orElseThrow(() -> new NotFoundException("This group does not exist."));
     }
 
 

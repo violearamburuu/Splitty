@@ -1,5 +1,6 @@
 package com.violearamburuu.splitty.services;
 
+import com.violearamburuu.splitty.exception.NotFoundException;
 import com.violearamburuu.splitty.model.*;
 import com.violearamburuu.splitty.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -32,10 +33,10 @@ public class UserService {
     }
 
     public User findUserByEmail(String email){
-        return userRepository.findByEmail(email).orElseThrow(() -> new RuntimeException("User not found: " + email));
+        return userRepository.findByEmail(email).orElseThrow(() -> new NotFoundException("User not found: " + email));
     }
 
     public User findUserById(long id){
-        return userRepository.findById(id).orElseThrow(() -> new RuntimeException("User not found"));
+        return userRepository.findById(id).orElseThrow(() -> new NotFoundException("User not found"));
     }
 }

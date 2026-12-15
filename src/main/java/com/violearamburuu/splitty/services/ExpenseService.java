@@ -1,5 +1,6 @@
 package com.violearamburuu.splitty.services;
 
+import com.violearamburuu.splitty.exception.NotFoundException;
 import com.violearamburuu.splitty.model.*;
 import com.violearamburuu.splitty.repository.*;
 import jakarta.transaction.Transactional;
@@ -24,7 +25,7 @@ public class ExpenseService {
 
     @Transactional
     public Expense createExpense(User user, Group group, BigDecimal amount, LocalDate date, String description, Map<User, BigDecimal> shares){
-        groupRepository.findById(group.getId()).orElseThrow(() -> new RuntimeException("This group doesn't exist"));
+        groupRepository.findById(group.getId()).orElseThrow(() -> new NotFoundException("This group doesn't exist"));
         groupMembershipRepository.findByUserAndGroup(user, group).orElseThrow(() -> new RuntimeException("This user does not belong to this group."));
         if (shares.isEmpty()) throw new RuntimeException("An expense needs at least one share.");
         if(amount.compareTo(BigDecimal.ZERO) <= 0) {
@@ -52,7 +53,7 @@ public class ExpenseService {
     }
 
     public Expense getExpense(long expenseId, long groupId){
-       Expense expense = expenseRepository.findByIdAndGroupId(expenseId, groupId).orElseThrow(() -> new RuntimeException("This expense does not exist."));
+       Expense expense = expenseRepository.findByIdAndGroupId(expenseId, groupId).orElseThrow(() -> new NotFoundException("This expense does not exist."));
        return expense;
     }
 
