@@ -75,6 +75,11 @@ To run it without Docker, see [Development](docs/development.md).
 - Errors raised by Spring itself, such as malformed JSON, use a different JSON format
 - Login response time can reveal whether an email is registered
 - With Docker Compose, the app can start before PostgreSQL is ready and exit on the first run
+- Registering the same email twice at the same moment returns a 500 instead of a 409
+- Any failure while authenticating a token, even a database outage, returns a 401 and isn't logged
+- Calculating balances runs one extra query per expense, so it gets slower as a group's history grows
+- SQL logging and automatic schema updates (`ddl-auto=update`) are enabled in every environment, and there are no database migrations
+- Unused code: `CreateUserRequest` and `UserService.deleteUser`
 
 ## Documentation
 
