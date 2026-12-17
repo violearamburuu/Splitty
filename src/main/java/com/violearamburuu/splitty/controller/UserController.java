@@ -1,9 +1,7 @@
 package com.violearamburuu.splitty.controller;
 
 import com.violearamburuu.splitty.DTO.SettlementResponse;
-import com.violearamburuu.splitty.model.Settlement;
 import com.violearamburuu.splitty.model.User;
-import com.violearamburuu.splitty.DTO.CreateUserRequest;
 import com.violearamburuu.splitty.DTO.UserResponse;
 import com.violearamburuu.splitty.services.SettlementService;
 import com.violearamburuu.splitty.services.UserService;
