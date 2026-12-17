@@ -7,6 +7,8 @@ import com.violearamburuu.splitty.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.Locale;
+
 @Service
 public class UserService {
     private final UserRepository userRepository;
@@ -18,11 +20,11 @@ public class UserService {
     }
 
     public User createUser(String name, String email, String password){
-        if (userRepository.findByEmail(email).isPresent()){
+        if (userRepository.findByEmail(normalizeEmail(email)).isPresent()){
             throw new ConflictException("Email already in use: " + email);
         }
         String hashedPassword = passwordEncoder.encode(password);
-        User user = new User(name, email, hashedPassword);
+        User user = new User(name, normalizeEmail(email), hashedPassword);
         userRepository.save(user);
         return user;
     }
@@ -34,10 +36,14 @@ public class UserService {
     }
 
     public User findUserByEmail(String email){
-        return userRepository.findByEmail(email).orElseThrow(() -> new NotFoundException("User not found: " + email));
+        return userRepository.findByEmail(normalizeEmail(email)).orElseThrow(() -> new NotFoundException("User not found: " + email));
     }
 
     public User findUserById(long id){
         return userRepository.findById(id).orElseThrow(() -> new NotFoundException("User not found"));
+    }
+
+    private String normalizeEmail(String email) {
+        return email.toLowerCase(Locale.ROOT);
     }
 }

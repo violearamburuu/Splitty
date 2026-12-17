@@ -62,4 +62,40 @@ class UserServiceTest {
         assertThrows(NotFoundException.class, () ->
                 userService.findUserByEmail("missing@test.com"));
     }
+
+    @Test
+    void createUser_mixedCaseEmail_savesLowercase() {
+        when(userRepository.findByEmail("ana@test.com")).thenReturn(Optional.empty());
+        when(passwordEncoder.encode("rawpass")).thenReturn("hashed-value");
+        when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        userService.createUser("Ana", "Ana@Test.com", "rawpass");
+
+        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(captor.capture());
+        User saved = captor.getValue();
+
+        assertEquals("ana@test.com", saved.getEmail());
+    }
+
+    @Test
+    void createUser_sameEmailDifferentCase_throwsConflict() {
+        when(userRepository.findByEmail("ana@test.com"))
+                .thenReturn(Optional.of(new User("Ana", "ana@test.com", "hash")));
+
+        assertThrows(ConflictException.class, () ->
+                userService.createUser("Ana", "ANA@test.com", "rawpass"));
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void findUserByEmail_mixedCase_searchesLowercase() {
+        User ana = new User("Ana", "ana@test.com", "hash");
+        when(userRepository.findByEmail("ana@test.com")).thenReturn(Optional.of(ana));
+
+        User found = userService.findUserByEmail("ANA@test.com");
+
+        assertSame(ana, found);
+    }
 }
