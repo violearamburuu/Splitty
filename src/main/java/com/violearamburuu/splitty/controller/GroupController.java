@@ -6,6 +6,7 @@ import com.violearamburuu.splitty.model.GroupRole;
 import com.violearamburuu.splitty.model.User;
 import com.violearamburuu.splitty.services.GroupService;
 import com.violearamburuu.splitty.services.UserService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -29,7 +30,7 @@ public class GroupController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("isAuthenticated()")
-    public GroupResponse createGroup(@RequestBody CreateGroupRequest request, Principal principal) {
+    public GroupResponse createGroup(@Valid @RequestBody CreateGroupRequest request, Principal principal) {
         User creator = userService.findUserByEmail(principal.getName());
         Group group = groupService.createGroup(request.name(), request.description(), creator);
         return new GroupResponse(group.getId(), group.getName(), group.getDescription(), GroupRole.OWNER);
@@ -51,7 +52,7 @@ public class GroupController {
 
     @PatchMapping("/{groupId}")
     @PreAuthorize("@groupSecurity.isOwner(#groupId, authentication.name)")
-    public GroupResponse updateGroup(@RequestBody UpdateGroupRequest request, @PathVariable long groupId){
+    public GroupResponse updateGroup(@Valid @RequestBody UpdateGroupRequest request, @PathVariable long groupId){
         Group group = groupService.updateGroup(groupId, request.name(), request.description());
         return new GroupResponse(group.getId(), group.getName(), group.getDescription(), GroupRole.OWNER);
     }
@@ -74,7 +75,7 @@ public class GroupController {
     @PostMapping("/{groupId}/members")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("@groupSecurity.isOwner(#groupId, authentication.name)")
-    public MemberResponse addMember(@PathVariable long groupId, @RequestBody AddMemberRequest request, Principal principal){
+    public MemberResponse addMember(@PathVariable long groupId, @Valid @RequestBody AddMemberRequest request, Principal principal){
         User user = userService.findUserByEmail(principal.getName());
         Group group = groupService.findGroupById(groupId);
         User addedUser = userService.findUserByEmail(request.email());
@@ -94,7 +95,7 @@ public class GroupController {
     @PutMapping("/{groupId}/owner")
     @PreAuthorize("@groupSecurity.isOwner(#groupId, authentication.name)")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void transferOwnership(@RequestBody TransferOwnershipRequest request, Principal principal, @PathVariable long groupId){
+    public void transferOwnership(@Valid @RequestBody TransferOwnershipRequest request, Principal principal, @PathVariable long groupId){
         User currentOwner = userService.findUserByEmail(principal.getName());
         User newOwner = userService.findUserById(request.userId());
         Group group = groupService.findGroupById(groupId);

@@ -10,6 +10,7 @@ import com.violearamburuu.splitty.exception.NotFoundException;
 import com.violearamburuu.splitty.model.User;
 import com.violearamburuu.splitty.security.JwtUtil;
 import com.violearamburuu.splitty.services.UserService;
+import jakarta.validation.Valid;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -30,7 +31,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public AuthResponse login(@RequestBody LoginRequest request) {
+    public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         User user;
         try{
             user = userService.findUserByEmail(request.email());
@@ -45,7 +46,7 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public AuthResponse register(@RequestBody RegisterRequest request) {
+    public AuthResponse register(@Valid @RequestBody RegisterRequest request) {
         User user = userService.createUser(request.name(), request.email(), request.password());
         return new AuthResponse(jwtUtil.generateToken(user.getEmail()));
     }

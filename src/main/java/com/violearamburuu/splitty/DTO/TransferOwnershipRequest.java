@@ -1,4 +1,6 @@
 package com.violearamburuu.splitty.DTO;
 
-public record TransferOwnershipRequest(long userId) {
+import jakarta.validation.constraints.NotNull;
+
+public record TransferOwnershipRequest(@NotNull Long userId) {
 }

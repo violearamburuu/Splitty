@@ -1,4 +1,6 @@
 package com.violearamburuu.splitty.DTO;
 
-public record AddMemberRequest (String email) {
+import jakarta.validation.constraints.*;
+
+public record AddMemberRequest (@NotBlank @Email String email) {
 }

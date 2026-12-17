@@ -10,6 +10,7 @@ import com.violearamburuu.splitty.DTO.ExpenseResponse;
 import com.violearamburuu.splitty.services.ExpenseService;
 import com.violearamburuu.splitty.services.GroupService;
 import com.violearamburuu.splitty.services.UserService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -49,7 +50,7 @@ public class ExpenseController {
 
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping
-    public ExpenseDetailResponse createExpense(@PathVariable long groupId, @RequestBody CreateExpenseRequest request, Principal principal) {
+    public ExpenseDetailResponse createExpense(@PathVariable long groupId, @Valid @RequestBody CreateExpenseRequest request, Principal principal) {
         User paidBy = userService.findUserByEmail(principal.getName());
         Group group = groupService.findGroupById(groupId);
 

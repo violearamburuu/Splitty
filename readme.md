@@ -67,7 +67,6 @@ To run it without Docker, see [Development](docs/development.md).
 
 **Known issues**
 
-- Request bodies aren't validated: missing fields, invalid emails and empty passwords aren't rejected cleanly
 - Amounts with more than two decimals are accepted, so rounding can make shares stop adding up to the total
 - Emails are case-sensitive, so `Ana@test.com` and `ana@test.com` count as different users
 - Adding the same member twice at the same moment can create a duplicate membership
@@ -79,7 +78,7 @@ To run it without Docker, see [Development](docs/development.md).
 - Any failure while authenticating a token, even a database outage, returns a 401 and isn't logged
 - Calculating balances runs one extra query per expense, so it gets slower as a group's history grows
 - SQL logging and automatic schema updates (`ddl-auto=update`) are enabled in every environment, and there are no database migrations
-- Unused code: `CreateUserRequest` and `UserService.deleteUser`
+- Unused code: `UserService.deleteUser`
 
 ## Documentation
 

@@ -9,6 +9,7 @@ import com.violearamburuu.splitty.DTO.SettlementResponse;
 import com.violearamburuu.splitty.services.GroupService;
 import com.violearamburuu.splitty.services.SettlementService;
 import com.violearamburuu.splitty.services.UserService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -32,7 +33,7 @@ public class SettlementController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public SettlementResponse createSettlement(@PathVariable long groupId, @RequestBody RecordSettlementRequest request, Principal principal) {
+    public SettlementResponse createSettlement(@PathVariable long groupId, @Valid @RequestBody RecordSettlementRequest request, Principal principal) {
         User fromUser = userService.findUserByEmail(principal.getName());
         User toUser = userService.findUserById(request.toUserId());
         Group group = groupService.findGroupById(groupId);

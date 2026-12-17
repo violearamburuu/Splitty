@@ -19,6 +19,8 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -31,7 +33,7 @@ class GlobalExceptionHandlerTests {
             { "email": "ana@test.com", "password": "wrong" }
             """;
     private static final String REGISTER_BODY = """
-            { "name": "Ana", "email": "ana@test.com", "password": "rawpass" }
+            { "name": "Ana", "email": "ana@test.com", "password": "rawpass1" }
             """;
 
     @Mock private UserService userService;
@@ -96,6 +98,17 @@ class GlobalExceptionHandlerTests {
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.status").value(500))
                 .andExpect(jsonPath("$.message").value("Something went wrong"));
+    }
+
+    @Test
+    void register_invalidEmail_returns400WithoutCreatingUser() throws Exception {
+        postJson("/auth/register", """
+                { "name": "Ana", "email": "not-an-email", "password": "rawpass1" }
+                """)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+
+        verify(userService, never()).createUser(any(), any(), any());
     }
 
     @Test
