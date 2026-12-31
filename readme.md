@@ -67,7 +67,6 @@ To run it without Docker, see [Development](docs/development.md).
 
 **Known issues**
 
-- Adding the same member twice at the same moment can create a duplicate membership
 - Deleting an old expense or settlement can leave a former member with an unsettled balance
 - Errors raised by Spring itself, such as malformed JSON, use a different JSON format
 - Login response time can reveal whether an email is registered

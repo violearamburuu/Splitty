@@ -14,6 +14,7 @@ import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
@@ -126,6 +127,22 @@ class GroupServiceTest {
                 groupService.addMemberToGroup(ana, beto, group));
 
         verify(groupMembershipRepository, never()).save(any());
+    }
+
+    @Test
+    void addMember_savedConcurrently_throwsConflict() {
+        User ana = new User("Ana", "ana@test.com", "hash");
+        User beto = new User("Beto", "beto@test.com", "hash");
+        Group group = new Group("Trip", "Summer trip");
+
+        when(groupMembershipRepository.findByUserAndGroup(ana, group)).thenReturn(Optional.of(new GroupMembership(ana, group, GroupRole.OWNER)));
+        when(groupMembershipRepository.findByUserAndGroup(beto, group)).thenReturn(Optional.empty());
+        when(groupMembershipRepository.save(any())).thenThrow(new DataIntegrityViolationException("duplicate key"));
+
+        ConflictException exception = assertThrows(ConflictException.class, () ->
+                groupService.addMemberToGroup(ana, beto, group));
+
+        assertEquals("This user already belongs to this group.", exception.getMessage());
     }
 
     // --- updateGroup ---

@@ -7,6 +7,7 @@ import com.violearamburuu.splitty.exception.NotFoundException;
 import com.violearamburuu.splitty.model.*;
 import com.violearamburuu.splitty.repository.*;
 import jakarta.transaction.Transactional;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -62,7 +63,11 @@ public class GroupService {
         if (groupMembershipRepository.findByUserAndGroup(addedMember, group).isPresent()) throw new ConflictException("This user already belongs to this group.");
 
         GroupMembership newMembership = new GroupMembership(addedMember, group, GroupRole.MEMBER);
-        groupMembershipRepository.save(newMembership);
+        try {
+            groupMembershipRepository.save(newMembership);
+        } catch (DataIntegrityViolationException e) {
+            throw new ConflictException("This user already belongs to this group.");
+        }
         return newMembership;
     }
 
